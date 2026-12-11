@@ -1,0 +1,10 @@
+# Local smoke test:  docker compose -f scorer/docker-compose.yml up --build
+services:
+  scorer:
+    build:
+      context: ..
+      dockerfile: scorer/Dockerfile
+    image: fwa-scorer:local
+    ports:
+      - "8080:8080"
+    restart: unless-stopped

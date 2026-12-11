@@ -45,3 +45,7 @@ Thumbs.db
 *.zip
 poc/output/
 !docs/milestones/M1/poc_results/*.csv
+!docs/milestones/M3/evidence/*.csv
+.coverage
+coverage.xml
+pytest.xml

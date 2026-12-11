@@ -1,0 +1,18 @@
+{
+  "n_control": 20,
+  "n_treatment": 40,
+  "control_mean": 0.7962499999999999,
+  "treatment_mean": 0.8790625000000001,
+  "difference": 0.08281250000000018,
+  "p_value": 9.999000099990002e-05,
+  "ci95": [
+    0.06062500000000004,
+    0.10499999999999998
+  ],
+  "unit": "reviewer",
+  "metric": "confirmed leads per 10 reviewed (simulated reviewers)",
+  "control_version": 1,
+  "treatment_version": 2,
+  "assignment_sticky": true,
+  "sessions": 480
+}

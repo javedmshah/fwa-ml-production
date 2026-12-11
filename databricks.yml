@@ -1,6 +1,16 @@
-# Minimal bundle root. Add tested job/pipeline definitions to resources/ as development proceeds.
+# Databricks Declarative Automation Bundle for the FWA project.
+# Validate: databricks bundle validate -t dev     Deploy: databricks bundle deploy -t dev
 bundle:
   name: fwa-investigation-prioritization
+
+include:
+  - resources/*.yml
+
+sync:
+  exclude:
+    - artifacts/**
+    - poc/output/**
+    - docs/**
 
 targets:
   dev:

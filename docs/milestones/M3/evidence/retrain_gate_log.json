@@ -1,0 +1,98 @@
+{
+  "run_id": "b8c01d3afece",
+  "scenario": "upcoding",
+  "champion_v1_on_new_validation": {
+    "pr_auc": 0.83883780034288,
+    "roc_auc": 0.9489024390243903,
+    "precision_at_20": 0.95,
+    "precision_at_50": 0.66,
+    "base_rate": 0.08888888888888889
+  },
+  "candidate": {
+    "version": 2,
+    "algorithm": "hist_gradient_boosting",
+    "validation": {
+      "pr_auc": 0.8708341780751515,
+      "roc_auc": 0.9503048780487805,
+      "precision_at_20": 1.0,
+      "precision_at_50": 0.66,
+      "base_rate": 0.08888888888888889,
+      "train_seconds": 1.594958614999996
+    }
+  },
+  "good_candidate_decision": {
+    "promote": true,
+    "reasons": [
+      "PASS all gate rules"
+    ]
+  },
+  "broken_candidate": {
+    "version": 3,
+    "validation": {
+      "pr_auc": 0.05679403604846538,
+      "roc_auc": 0.2570731707317073,
+      "precision_at_20": 0.0,
+      "precision_at_50": 0.0,
+      "base_rate": 0.08888888888888889,
+      "train_seconds": 0.01922110500004237
+    }
+  },
+  "broken_candidate_decision": {
+    "promote": false,
+    "reasons": [
+      "FAIL pr_auc 0.057 < floor 0.5",
+      "FAIL precision_at_20 0.00 < floor 0.6",
+      "FAIL pr_auc drop 0.814 vs champion > 0.02",
+      "FAIL precision_at_20 drop 1.00 vs champion > 0.1"
+    ]
+  },
+  "registry_events": [
+    {
+      "at_utc": "2026-12-11T21:39:06+00:00",
+      "event": "register",
+      "version": 1
+    },
+    {
+      "at_utc": "2026-12-11T21:39:06+00:00",
+      "event": "set_champion",
+      "version": 1,
+      "previous": null,
+      "reason": "initial training"
+    },
+    {
+      "at_utc": "2026-12-11T21:39:14+00:00",
+      "event": "register",
+      "version": 2
+    },
+    {
+      "at_utc": "2026-12-11T21:39:14+00:00",
+      "event": "set_champion",
+      "version": 2,
+      "previous": 1,
+      "reason": "retrained after upcoding drift; gate passed"
+    },
+    {
+      "at_utc": "2026-12-11T21:39:15+00:00",
+      "event": "register",
+      "version": 3
+    },
+    {
+      "at_utc": "2026-12-11T21:39:15+00:00",
+      "event": "rollback",
+      "version": 1,
+      "from_version": 2,
+      "reason": "demo: incident on v2, restore v1"
+    },
+    {
+      "at_utc": "2026-12-11T21:39:15+00:00",
+      "event": "set_champion",
+      "version": 2,
+      "previous": 1,
+      "reason": "demo: incident resolved, restore v2"
+    }
+  ],
+  "final_aliases": {
+    "champion": 2,
+    "previous_champion": 1
+  }
+}

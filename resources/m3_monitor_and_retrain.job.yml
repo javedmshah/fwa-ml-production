@@ -1,0 +1,37 @@
+# M3: drift check -> (only if drift says so) retraining gate -> promotion/rollback audit.
+# Serverless notebook tasks (Free Edition). Schedule is PAUSED to protect the free quota;
+# unpause in the UI or set pause_status: UNPAUSED for the demo.
+resources:
+  jobs:
+    fwa_m3_monitor_and_retrain:
+      name: fwa-m3-monitor-and-retrain
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: America/Chicago
+        pause_status: PAUSED
+      parameters:
+        - name: current_source
+          default: "inject:billing_inflation"
+      tasks:
+        - task_key: drift_check
+          notebook_task:
+            notebook_path: ../notebooks/m3_drift_monitoring.py
+            base_parameters:
+              current_source: "{{job.parameters.current_source}}"
+        - task_key: retrain_needed
+          depends_on:
+            - task_key: drift_check
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.drift_check.values.retrain_recommended}}"
+            right: "true"
+        - task_key: retrain_gate
+          depends_on:
+            - task_key: retrain_needed
+              outcome: "true"
+          notebook_task:
+            notebook_path: ../notebooks/m3_retrain_gate.py
+            base_parameters:
+              action: retrain
+              current_source: "{{job.parameters.current_source}}"
+              deploy: "false"

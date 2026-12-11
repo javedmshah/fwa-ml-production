@@ -1,0 +1,38 @@
+== /health
+{"status":"ok","model_name":"fwa_provider_ranker","model_version":2,"algorithm":"hist_gradient_boosting","n_features":26,"cohort_size":3000,"git_sha":"26b7a63c982e0dbf7464b4ca3e8dc2806e33733c"}
+== /recommendations?limit=20 (first 3 rows)
+[
+ {
+  "rank": 1,
+  "provider_id": "PRV50567",
+  "risk_score": 0.999999,
+  "model_version": "2",
+  "scored_at_utc": "2026-12-11T21:40:22+00:00",
+  "dataset_snapshot_id": "synthetic:2009-07-01..2009-12-31:upcoding",
+  "score_semantics": "higher = higher proxy-label risk rank; review-only, not a fraud finding"
+ },
+ {
+  "rank": 2,
+  "provider_id": "PRV52341",
+  "risk_score": 0.999999,
+  "model_version": "2",
+  "scored_at_utc": "2026-12-11T21:40:22+00:00",
+  "dataset_snapshot_id": "synthetic:2009-07-01..2009-12-31:upcoding",
+  "score_semantics": "higher = higher proxy-label risk rank; review-only, not a fraud finding"
+ },
+ {
+  "rank": 3,
+  "provider_id": "PRV50434",
+  "risk_score": 0.999999,
+  "model_version": "2",
+  "scored_at_utc": "2026-12-11T21:40:22+00:00",
+  "dataset_snapshot_id": "synthetic:2009-07-01..2009-12-31:upcoding",
+  "score_semantics": "higher = higher proxy-label risk rank; review-only, not a fraud finding"
+ }
+]
+request_id 2998a7247867482b8e44f90df1cb62b2 providers_scored 3000
+== /recommend/{provider_id}
+{"request_id":"b9384ff4b4204e48a592d93090d5c4c8","cohort_size":3000,"rank":1,"provider_id":"PRV50567","risk_score":0.999999,"model_version":"2","scored_at_utc":"2026-12-11T21:40:22+00:00","dataset_snapshot_id":"synthetic:2009-07-01..2009-12-31:upcoding","score_semantics":"higher = higher proxy-label risk rank; review-only, not a fraud finding"}
+== latency over 100 requests
+p50 32.1 ms, p95 34.7 ms (limit 800 ms)
+SMOKE TEST PASSED

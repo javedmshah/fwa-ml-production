@@ -1,0 +1,210 @@
+{
+  "no_drift": {
+    "overall_status": "ok",
+    "n_features": 26,
+    "n_alert": 0,
+    "n_warn": 0,
+    "alert_features": [],
+    "warn_features": [],
+    "max_psi": 0.06410575175764875,
+    "data_quality_issue": false,
+    "retrain_recommended": false,
+    "reasons": [],
+    "scenario": "no_drift",
+    "description": "Same process as reference, new random claims",
+    "prediction_drift": {
+      "score_psi": 0.012560528321210896,
+      "score_psi_status": "ok",
+      "ref_score_mean": 0.08671261126806278,
+      "cur_score_mean": 0.08758209879465645,
+      "ref_share_above_0_5": 0.087,
+      "cur_share_above_0_5": 0.08833333333333333,
+      "top20_jaccard": 0.17647058823529413,
+      "top20_overlap_count": 6,
+      "rank_spearman_common": 0.47803430371871175,
+      "providers_common": 3000,
+      "jaccard_baseline": null,
+      "ranking_status": "info"
+    }
+  },
+  "billing_inflation": {
+    "overall_status": "warn",
+    "n_features": 26,
+    "n_alert": 0,
+    "n_warn": 3,
+    "alert_features": [],
+    "warn_features": [
+      "reimb_std",
+      "reimb_max",
+      "reimb_mean"
+    ],
+    "max_psi": 0.24811633736725194,
+    "data_quality_issue": false,
+    "retrain_recommended": false,
+    "reasons": [],
+    "scenario": "billing_inflation",
+    "description": "50% of providers bill 2.5 times as much per claim",
+    "prediction_drift": {
+      "score_psi": 0.1019300202018841,
+      "score_psi_status": "warn",
+      "ref_score_mean": 0.08671261126806278,
+      "cur_score_mean": 0.12220784494276446,
+      "ref_share_above_0_5": 0.087,
+      "cur_share_above_0_5": 0.12133333333333333,
+      "top20_jaccard": 0.14285714285714285,
+      "top20_overlap_count": 5,
+      "rank_spearman_common": 0.4518730025307498,
+      "providers_common": 3000,
+      "jaccard_baseline": 0.17647058823529413,
+      "ranking_status": "ok"
+    }
+  },
+  "subtle_billing": {
+    "overall_status": "ok",
+    "n_features": 26,
+    "n_alert": 0,
+    "n_warn": 0,
+    "alert_features": [],
+    "warn_features": [],
+    "max_psi": 0.06410575175764875,
+    "data_quality_issue": false,
+    "retrain_recommended": false,
+    "reasons": [],
+    "scenario": "subtle_billing",
+    "description": "20% of providers bill 30% more: hard to see in population PSI",
+    "prediction_drift": {
+      "score_psi": 0.014437172948442104,
+      "score_psi_status": "ok",
+      "ref_score_mean": 0.08671261126806278,
+      "cur_score_mean": 0.09147083864355136,
+      "ref_share_above_0_5": 0.087,
+      "cur_share_above_0_5": 0.093,
+      "top20_jaccard": 0.17647058823529413,
+      "top20_overlap_count": 6,
+      "rank_spearman_common": 0.4792637949668429,
+      "providers_common": 3000,
+      "jaccard_baseline": 0.17647058823529413,
+      "ranking_status": "ok"
+    }
+  },
+  "volume_surge": {
+    "overall_status": "alert",
+    "n_features": 26,
+    "n_alert": 5,
+    "n_warn": 6,
+    "alert_features": [
+      "n_unique_patients",
+      "n_claims",
+      "log_n_claims",
+      "n_unique_diag_1",
+      "claims_per_attending"
+    ],
+    "warn_features": [
+      "log_reimb_sum",
+      "reimb_sum",
+      "n_unique_drg",
+      "n_inpatient_claims",
+      "n_unique_operating",
+      "patient_age_mean"
+    ],
+    "max_psi": 0.406414261688377,
+    "data_quality_issue": false,
+    "retrain_recommended": true,
+    "reasons": [
+      "1 important feature(s) in PSI alert: ['n_unique_diag_1']"
+    ],
+    "scenario": "volume_surge",
+    "description": "60% of providers file 3 times as many claims",
+    "prediction_drift": {
+      "score_psi": 0.02624773089561086,
+      "score_psi_status": "ok",
+      "ref_score_mean": 0.08671261126806278,
+      "cur_score_mean": 0.10286099483265196,
+      "ref_share_above_0_5": 0.087,
+      "cur_share_above_0_5": 0.10266666666666667,
+      "top20_jaccard": 0.17647058823529413,
+      "top20_overlap_count": 6,
+      "rank_spearman_common": 0.5045829508435685,
+      "providers_common": 3000,
+      "jaccard_baseline": 0.17647058823529413,
+      "ranking_status": "ok"
+    }
+  },
+  "upcoding": {
+    "overall_status": "alert",
+    "n_features": 26,
+    "n_alert": 6,
+    "n_warn": 8,
+    "alert_features": [
+      "diag_codes_per_claim",
+      "inpatient_share",
+      "deductible_mean",
+      "claim_days_mean",
+      "proc_codes_per_claim",
+      "reimb_mean"
+    ],
+    "warn_features": [
+      "n_inpatient_claims",
+      "n_unique_drg",
+      "reimb_std",
+      "log_reimb_sum",
+      "reimb_sum",
+      "length_of_stay_mean",
+      "reimb_max",
+      "physicians_per_claim"
+    ],
+    "max_psi": 0.4708474364159704,
+    "data_quality_issue": false,
+    "retrain_recommended": true,
+    "reasons": [
+      "2 important feature(s) in PSI alert: ['diag_codes_per_claim', 'reimb_mean']",
+      "score PSI 0.329 > 0.25"
+    ],
+    "scenario": "upcoding",
+    "description": "50% of providers add diagnosis codes and shift to inpatient care",
+    "prediction_drift": {
+      "score_psi": 0.32922513967183115,
+      "score_psi_status": "alert",
+      "ref_score_mean": 0.08671261126806278,
+      "cur_score_mean": 0.15214842572386017,
+      "ref_share_above_0_5": 0.087,
+      "cur_share_above_0_5": 0.15066666666666667,
+      "top20_jaccard": 0.17647058823529413,
+      "top20_overlap_count": 6,
+      "rank_spearman_common": 0.405981764265305,
+      "providers_common": 3000,
+      "jaccard_baseline": 0.17647058823529413,
+      "ranking_status": "ok"
+    }
+  },
+  "population_shift": {
+    "overall_status": "alert",
+    "n_features": 26,
+    "n_alert": 1,
+    "n_warn": 0,
+    "alert_features": [
+      "patient_age_mean"
+    ],
+    "warn_features": [],
+    "max_psi": 4.470813252502794,
+    "data_quality_issue": false,
+    "retrain_recommended": false,
+    "reasons": [],
+    "scenario": "population_shift",
+    "description": "Older patient population for every provider",
+    "prediction_drift": {
+      "score_psi": 0.01973073399711685,
+      "score_psi_status": "ok",
+      "ref_score_mean": 0.08671261126806278,
+      "cur_score_mean": 0.08899169158142528,
+      "ref_share_above_0_5": 0.087,
+      "cur_share_above_0_5": 0.09,
+      "top20_jaccard": 0.17647058823529413,
+      "top20_overlap_count": 6,
+      "rank_spearman_common": 0.48269368000805946,
+      "providers_common": 3000,
+      "jaccard_baseline": 0.17647058823529413,
+      "ranking_status": "ok"
+    }
+  }
+}
