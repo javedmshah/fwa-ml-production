@@ -1,0 +1,63 @@
+# M3 monitoring: AI/BI dashboard and two SQL Alerts on the tables written by the drift job.
+# Queries match sql/m3_drift_monitoring.sql. Alert schedules are PAUSED to protect the free quota;
+# an alert still needs a schedule before "Run alert" works (M1 lesson). Use "Run alert" for the demo.
+resources:
+  dashboards:
+    fwa_m3_drift_dashboard:
+      display_name: FWA M3 drift monitoring
+      file_path: ../dashboards/m3_drift_monitoring.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+
+  alerts:
+    fwa_feature_drift:
+      display_name: fwa-feature-drift
+      warehouse_id: ${var.warehouse_id}
+      custom_summary: "FWA drift monitor: features in PSI alert in the latest run"
+      query_text: |
+        SELECT COUNT(*) AS drifted_features, MAX(psi) AS max_psi
+        FROM workspace.default.fwa_drift_metrics
+        WHERE run_id = (SELECT run_id FROM workspace.default.fwa_drift_runs ORDER BY run_at_utc DESC LIMIT 1)
+          AND status = 'alert'
+      evaluation:
+        source:
+          name: drifted_features
+        comparison_operator: GREATER_THAN
+        threshold:
+          value:
+            double_value: 0
+        empty_result_state: OK
+        notification:
+          notify_on_ok: false
+          subscriptions:
+            - user_email: ${workspace.current_user.userName}
+      schedule:
+        quartz_cron_schedule: "0 0 7 * * ?"
+        timezone_id: America/Chicago
+        pause_status: PAUSED
+
+    fwa_prediction_drift:
+      display_name: fwa-prediction-drift
+      warehouse_id: ${var.warehouse_id}
+      custom_summary: "FWA drift monitor: champion scores or top-20 list moved in the latest run"
+      query_text: |
+        SELECT CASE WHEN score_psi > 0.25 OR top20_jaccard < 0.8 THEN 1 ELSE 0 END AS prediction_alert,
+               score_psi, top20_jaccard, run_at_utc
+        FROM workspace.default.fwa_drift_runs
+        ORDER BY run_at_utc DESC
+        LIMIT 1
+      evaluation:
+        source:
+          name: prediction_alert
+        comparison_operator: EQUAL
+        threshold:
+          value:
+            double_value: 1
+        empty_result_state: OK
+        notification:
+          notify_on_ok: false
+          subscriptions:
+            - user_email: ${workspace.current_user.userName}
+      schedule:
+        quartz_cron_schedule: "0 0 7 * * ?"
+        timezone_id: America/Chicago
+        pause_status: PAUSED

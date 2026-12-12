@@ -1,0 +1,79 @@
+# Continuous integration: every push and pull request.
+#   1. unit tests + coverage (no real data, no credentials)
+#   2. M3 pipeline on synthetic data: train, drift monitor, retraining gate, rollback
+#      (fails if a known drift scenario is missed or the no-drift run raises a false alarm)
+#   3. Docker scorer: build the image, start it, smoke-test the API and latency
+#   4. Databricks bundle validate (only when the DATABRICKS_HOST / DATABRICKS_TOKEN secrets exist)
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Unit tests with coverage
+        run: python -m pytest -q tests --cov=src/fwa --cov-report=term --cov-report=xml --junitxml=pytest.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            pytest.xml
+
+  pipeline-and-docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: M3 pipeline on synthetic data (train, drift, gate, rollback, export)
+        run: python scripts/m3_pipeline.py --out ci-evidence --artifacts artifacts --fail-on-alert
+      - name: Build Docker scorer
+        run: docker build -f scorer/Dockerfile -t fwa-scorer:${{ github.sha }} .
+      - name: Smoke-test the container
+        run: |
+          docker run -d --name fwa -p 8080:8080 fwa-scorer:${{ github.sha }}
+          bash scripts/smoke_scorer.sh http://localhost:8080 | tee ci-evidence/docker_smoke.txt
+          docker logs fwa > ci-evidence/docker_logs.jsonl 2>&1
+          docker rm -f fwa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m3-evidence
+          path: ci-evidence/
+
+  bundle-validate:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - name: Validate bundle
+        if: env.DATABRICKS_HOST != '' && env.DATABRICKS_TOKEN != ''
+        run: databricks bundle validate -t dev
+      - name: Secrets missing
+        if: env.DATABRICKS_HOST == '' || env.DATABRICKS_TOKEN == ''
+        run: echo "::notice::DATABRICKS_HOST/DATABRICKS_TOKEN not set; bundle validate skipped"

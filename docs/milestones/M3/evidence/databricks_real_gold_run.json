@@ -1,0 +1,96 @@
+{
+  "note": "Databricks job run on the real Gold table (workspace.default.gold_provider_features@v1) with injected billing_inflation drift. Aggregates only, no provider rows.",
+  "job": "fwa-m3-monitor-and-retrain (bundle target dev)",
+  "champion": "workspace.default.fwa_provider_ranker_m3 v1 (hist_gradient_boosting, val PR-AUC 0.730)",
+  "drift_run": {
+    "run_id": "68b3a840e4ef",
+    "run_at_utc": "2026-12-12T04:28:20+00:00",
+    "reference": "workspace.default.gold_provider_features@v1",
+    "current": "workspace.default.gold_provider_features@v1+inject:billing_inflation",
+    "scenario": "billing_inflation",
+    "model_uri": "models:/workspace.default.fwa_provider_ranker_m3@champion",
+    "model_version": "1",
+    "overall_status": "alert",
+    "n_alert": "1",
+    "n_warn": "5",
+    "max_psi": "0.6169714062271919",
+    "score_psi": "0.028727872565228137",
+    "top20_jaccard": "0.3793103448275862",
+    "rank_spearman_common": "0.9479548890073743",
+    "data_quality_issue": "false",
+    "retrain_recommended": "true",
+    "reasons": "[\"top20_jaccard 0.38 is more than 0.2 below the no-drift baseline 1.00\"]",
+    "alert_features": "[\"outpatient_reimbursed_per_claim\"]",
+    "injection": "{\"scenario\": \"billing_inflation\", \"description\": \"Multiply reimbursement columns by 2.5 for 50% of providers\", \"seed\": 7, \"providers_affected\": 2752, \"columns_changed\": [\"total_reimbursed\", \"inpatient_total_reimbursed\", \"outpatient_total_reimbursed\", \"reimbursed_per_claim\", \"inpatient_reimbursed_per_claim\", \"outpatient_reimbursed_per_claim\", \"max_claim_reimbursed\", \"outpatient_deductible_per_claim\", \"reimbursed_per_beneficiary\"]}"
+  },
+  "features_not_ok": [
+    {
+      "feature": "outpatient_reimbursed_per_claim",
+      "psi": "0.617",
+      "ks_stat": "0.3203",
+      "status": "alert",
+      "mean_change_pct": "70.3"
+    },
+    {
+      "feature": "reimbursed_per_claim",
+      "psi": "0.2325",
+      "ks_stat": "0.2153",
+      "status": "warn",
+      "mean_change_pct": "78.9"
+    },
+    {
+      "feature": "max_claim_reimbursed",
+      "psi": "0.2225",
+      "ks_stat": "0.1854",
+      "status": "warn",
+      "mean_change_pct": "74.7"
+    },
+    {
+      "feature": "outpatient_deductible_per_claim",
+      "psi": "0.2162",
+      "ks_stat": "0.1628",
+      "status": "warn",
+      "mean_change_pct": "73.1"
+    },
+    {
+      "feature": "inpatient_reimbursed_per_claim",
+      "psi": "0.1801",
+      "ks_stat": "0.1525",
+      "status": "warn",
+      "mean_change_pct": "74.3"
+    },
+    {
+      "feature": "reimbursed_per_beneficiary",
+      "psi": "0.1432",
+      "ks_stat": "0.1789",
+      "status": "warn",
+      "mean_change_pct": "78.8"
+    }
+  ],
+  "n_features": 42,
+  "retrain_gate": {
+    "event_id": "3cd4b04d8a9c",
+    "at_utc": "2026-12-12T04:29:07+00:00",
+    "model_name": "workspace.default.fwa_provider_ranker_m3",
+    "drift_run_id": "68b3a840e4ef",
+    "action": "retrain",
+    "promote": "False",
+    "from_version": "1",
+    "to_version": "1",
+    "candidate_algorithm": "logistic_regression",
+    "candidate_metrics": "{\"pr_auc\": 0.7293872579072961, \"roc_auc\": 0.959953455066237, \"precision_at_20\": 0.95, \"precision_at_50\": 0.72, \"base_rate\": 0.093711467324291, \"train_seconds\": 2.7661365950000345}",
+    "champion_metrics": "{\"pr_auc\": 0.6800673036486156, \"roc_auc\": 0.9434300035803794, \"precision_at_20\": 0.95, \"precision_at_50\": 0.68, \"base_rate\": 0.093711467324291}",
+    "reasons": "[\"PASS all gate rules\", \"demo run on injected drift: gate passed, but the model is not registered and @champion is not moved\"]",
+    "deploy": "no change: champion keeps serving",
+    "mlflow_run_id": "561cd7d171c847dd8cc7178a0ac9b57d",
+    "gold_table": "workspace.default.gold_provider_features",
+    "gold_version": "1",
+    "injection": "{\"scenario\": \"billing_inflation\", \"description\": \"Multiply reimbursement columns by 2.5 for 50% of providers\", \"seed\": 7, \"providers_affected\": 2752, \"columns_changed\": [\"total_reimbursed\", \"inpatient_total_reimbursed\", \"outpatient_total_reimbursed\", \"reimbursed_per_claim\", \"inpatient_reimbursed_per_claim\", \"outpatient_reimbursed_per_claim\", \"max_claim_reimbursed\", \"outpatient_deductible_per_claim\", \"reimbursed_per_beneficiary\"]}",
+    "training_data_sha256": "554c8406ce5055813e3a9ab9b4d71224ce04e755f582abb01155d87b3897939a",
+    "git_sha": "unknown",
+    "trigger": "drift",
+    "gate_promote": "False",
+    "demo_only": "True",
+    "previous_champion": "1"
+  }
+}

@@ -36,8 +36,10 @@ Successful access tests are documented in [`docs/T01/FWA_Databricks_Capability_T
 | `docs/milestones/` | Submission evidence for M1, M2, M3, M4 |
 | `docs/planning/` | Master project task tracker |
 | `docs/architecture/` | System architecture diagram |
-| `.github/workflows/` | GitHub Actions workflows when implemented |
-| `databricks.yml` | Main Databricks Bundle configuration (minimal initial skeleton) |
+| `.github/workflows/` | CI (tests, synthetic M3 pipeline, Docker smoke, bundle validate) and CD (GHCR image, bundle deploy) |
+| `scorer/` | Standalone Dockerized FastAPI scorer (M3) |
+| `scripts/` | `m3_pipeline.py` (synthetic train, drift, gate, rollback, A/B, PDP) and `smoke_scorer.sh` |
+| `databricks.yml` | Databricks Bundle; includes `resources/m3_monitor_and_retrain.job.yml` (drift check, condition, retraining gate) |
 
 ## Development conventions
 
@@ -50,3 +52,15 @@ Successful access tests are documented in [`docs/T01/FWA_Databricks_Capability_T
 ## T01 closure
 
 See [`docs/T01/T01_Project_Charter_and_Access_Decision.md`](docs/T01/T01_Project_Charter_and_Access_Decision.md). Before closing the T01 issue, record **team scope approval** and **AWS cost/alert review**. Some later tests (native profiling/drift, Docker and GitHub Actions) remain pending.
+
+## M3 quick start
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q tests --cov=src/fwa
+python scripts/m3_pipeline.py --out docs/milestones/M3/evidence --artifacts artifacts --fail-on-alert
+docker build -f scorer/Dockerfile -t fwa-scorer:local . && docker run -d -p 8080:8080 fwa-scorer:local
+bash scripts/smoke_scorer.sh http://localhost:8080
+```
+
+Databricks: `databricks bundle deploy -t dev`, then run the job `fwa-m3-monitor-and-retrain`. Report: [`docs/milestones/M3/M3_Report.md`](docs/milestones/M3/M3_Report.md).

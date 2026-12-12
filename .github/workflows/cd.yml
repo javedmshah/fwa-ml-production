@@ -1,0 +1,66 @@
+# Continuous delivery: runs after CI succeeds on main.
+#   1. Rebuild the Docker scorer and publish it to GitHub Container Registry (GHCR),
+#      tagged with the commit SHA (provenance) and "latest".
+#   2. Deploy the Databricks bundle (jobs + notebooks) when Databricks secrets are configured.
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish-scorer:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Train and export the champion (synthetic data, same code as CI)
+        run: python scripts/m3_pipeline.py --out cd-evidence --artifacts artifacts --no-plots
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')/fwa-scorer
+          SHA=${{ github.event.workflow_run.head_sha || github.sha }}
+          docker build -f scorer/Dockerfile --label org.opencontainers.image.revision=$SHA \
+            -t $IMAGE:$SHA -t $IMAGE:latest .
+          docker push $IMAGE:$SHA
+          docker push $IMAGE:latest
+          echo "Published $IMAGE:$SHA" >> $GITHUB_STEP_SUMMARY
+
+  deploy-databricks:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: databricks/setup-cli@main
+      - name: Deploy bundle (jobs + notebooks)
+        if: env.DATABRICKS_HOST != '' && env.DATABRICKS_TOKEN != ''
+        run: |
+          databricks bundle validate -t dev
+          databricks bundle deploy -t dev
+          echo "Deployed bundle at ${{ github.event.workflow_run.head_sha || github.sha }}" >> $GITHUB_STEP_SUMMARY
+      - name: Secrets missing
+        if: env.DATABRICKS_HOST == '' || env.DATABRICKS_TOKEN == ''
+        run: echo "::notice::Databricks secrets not set; deploy skipped"
