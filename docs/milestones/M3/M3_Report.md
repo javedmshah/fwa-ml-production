@@ -204,7 +204,6 @@ recommendation row (request_id, model_version, dataset_snapshot_id, scored_at_ut
 
 In Databricks the same chain uses UC model version tags (`gold_version`, `training_data_sha256`, `git_sha`, `drift_run_id`), the `fwa_model_promotions` audit table, and the M1 row fields. A deployed bundle has no `.git` folder, so the jobs pass the commit in as a parameter (`${bundle.git.commit}`); this is the SHA of the commit that was deployed.
 
-[TODO Vipul: walk one real recommendation from the M1 app through these tables with screenshots.]
 
 ---
 
