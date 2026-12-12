@@ -19,7 +19,7 @@ dbutils.widgets.dropdown("action", "retrain", ["retrain", "rollback"])
 dbutils.widgets.text("gold_table", "workspace.default.gold_provider_features")
 dbutils.widgets.text("gold_version", "")  # empty = latest
 dbutils.widgets.text("current_source", "")  # optional 'inject:<scenario>' to retrain on the drifted demo copy
-dbutils.widgets.text("labels_table", "workspace.default.irfan_provider_labels")
+dbutils.widgets.text("labels_table", "workspace.default.gold_provider_labels")
 dbutils.widgets.text("split_table", "workspace.default.provider_split")
 dbutils.widgets.text("model_name", "workspace.default.fwa_provider_ranker")
 dbutils.widgets.text("serving_endpoint", "fwa-provider-ranker")
@@ -138,7 +138,7 @@ if source.startswith("inject:"):
 
 labels = spark.table(dbutils.widgets.get("labels_table")).toPandas()
 lid = pick(labels, ["provider_id", "Provider", "provider"], "labels provider id")
-lcol = pick(labels, ["label", "PotentialFraud", "potential_fraud"], "label")
+lcol = pick(labels, ["label", "is_potential_fraud", "PotentialFraud", "potential_fraud"], "label")
 labels = labels.assign(_pid=labels[lid].astype(str).str.strip(),
                        _y=labels[lcol].map(lambda v: 1 if str(v).strip().lower() in ("1", "yes", "true") else 0))
 
