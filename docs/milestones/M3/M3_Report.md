@@ -142,7 +142,21 @@ The plot explains *why* a drift matters: in `reimb_mean` the average risk rises 
 2. **Score PSI can stay low while the ranking changes a lot.** Scores are saturated near 0 and 1, so the distribution barely moves, but which providers sit in the top 20 changes. The top-K overlap check is what caught this.
 3. **Drift injection must respect column meaning.** The first version also scaled a share column (`zero_reimbursed_share`) and peer z-scores, which are not money amounts. We fixed the injection to scale money amounts only.
 
-[TODO Vipul: add screenshots of the job run, the "FWA M3 drift monitoring" dashboard, and the two SQL Alerts after pressing "Run" (both should show TRIGGERED).]
+![Databricks jobs: one bootstrap run and two monitor-and-retrain runs, all successful; the monitor schedule is paused](evidence/m3_databricks_jobs.png)
+
+**Job run.** `drift_check` (49 s) set `retrain_recommended = true`, the condition task took the True branch, and `retrain_gate` (28 s) ran. Total 1 min 20 s on serverless.
+
+![Monitor-and-retrain job run: drift_check, retrain_needed (True), retrain_gate, all succeeded](evidence/m3_databricks_job_run.png)
+
+**Dashboard.** Counters for the latest run (1 feature in alert, 5 in warn, top-20 overlap 0.38), PSI by feature, the run history, and the retraining gate decisions (gate passed, not promoted because the drift was injected).
+
+![FWA M3 drift monitoring dashboard](evidence/m3_drift_dashboard.png)
+
+**SQL Alerts.** Both alerts were evaluated with "Run now" and both are **Triggered**: `fwa-feature-drift` (condition `drifted_features > 0`) and `fwa-prediction-drift` (condition `prediction_alert = 1`). Each sent an email notification.
+
+![Feature drift alert triggered](evidence/m3_alert_feature_drift.png)
+
+![Prediction drift alert triggered](evidence/m3_alert_prediction_drift.png)
 
 ---
 
@@ -198,7 +212,7 @@ In Databricks the same chain uses UC model version tags (`gold_version`, `traini
 
 | Task | Owner | Status |
 |---|---|---|
-| Drift module, synthetic data, drift notebook, dashboard SQL, provenance section | Vipul | Done in branch; Databricks screenshots pending |
+| Drift module, synthetic data, drift notebook, dashboard SQL, provenance section | Vipul | Done; one provenance walkthrough pending |
 | CI/CD workflows, Docker scorer, retraining gate and rollback | Vipul (with Irfan review) | Done in branch |
 | A/B analysis and experimentation write-up | Javed (review) | Machinery and simulated run done |
-| Databricks job run on real Gold, dashboard and SQL Alerts | Vipul | Done; screenshots pending |
+| Databricks job run on real Gold, dashboard and SQL Alerts | Vipul | Done, with screenshots |
