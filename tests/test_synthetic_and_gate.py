@@ -40,7 +40,23 @@ def test_upcoding_window_is_detected(windows):
     assert rep.loc["diag_codes_per_claim", "status"] == "alert"
 
 
-@pytest.mark.parametrize("scenario", ["billing_inflation", "volume_surge", "missing_values"])
+def test_gold_upcoding_uses_databricks_column_names():
+    """The Databricks Gold table uses different names than the local features."""
+    import numpy as np
+    import pandas as pd
+    rng = np.random.default_rng(0)
+    gold = pd.DataFrame({"provider_id": [f"PRV{i}" for i in range(2000)],
+                         "diag_codes_per_claim": rng.gamma(4, 1, 2000),
+                         "inpatient_share": rng.beta(1, 4, 2000),
+                         "reimbursed_per_claim": rng.gamma(2, 500, 2000),
+                         "peer_rz_diag_codes_per_claim": rng.normal(0, 1, 2000)})
+    drifted, record = inject_drift(gold, "upcoding", id_col="provider_id")
+    assert set(record["columns_changed"]) == {"diag_codes_per_claim", "inpatient_share", "reimbursed_per_claim"}
+    assert drifted["inpatient_share"].max() <= 1.0
+    assert summarize(feature_drift(gold, drifted, list(gold.columns[1:])))["overall_status"] == "alert"
+
+
+@pytest.mark.parametrize("scenario", ["billing_inflation", "volume_surge", "missing_values", "upcoding"])
 def test_gold_injection_is_detected(windows, scenario):
     _, ref, _, _ = windows
     drifted, record = inject_drift(ref, scenario)

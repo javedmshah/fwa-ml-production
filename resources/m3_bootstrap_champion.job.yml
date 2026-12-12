@@ -1,0 +1,11 @@
+# M3 one-time setup: train and register workspace.default.fwa_provider_ranker_m3@champion with the M1 recipe.
+# Run once: databricks bundle run fwa_m3_bootstrap_champion -t dev
+# No schedule. Safe to rerun: it stops if @champion already exists (set force=true to retrain).
+resources:
+  jobs:
+    fwa_m3_bootstrap_champion:
+      name: fwa-m3-bootstrap-champion
+      tasks:
+        - task_key: bootstrap_champion
+          notebook_task:
+            notebook_path: ../notebooks/m3_bootstrap_champion.py

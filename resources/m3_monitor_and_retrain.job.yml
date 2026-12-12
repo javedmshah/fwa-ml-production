@@ -11,7 +11,7 @@ resources:
         pause_status: PAUSED
       parameters:
         - name: current_source
-          default: "inject:upcoding"
+          default: "inject:billing_inflation"
       tasks:
         - task_key: drift_check
           notebook_task:

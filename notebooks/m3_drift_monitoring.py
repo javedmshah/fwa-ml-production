@@ -13,7 +13,7 @@
 # MAGIC widget therefore supports two modes:
 # MAGIC 1. `table:<name>@<version>` : a real second snapshot (for example Gold built on a later claims window).
 # MAGIC 2. `inject:<scenario>` : a copy of the reference with **synthetic, documented drift** (`billing_inflation`,
-# MAGIC    `volume_surge`, `population_shift`, `missing_values`). Used to prove the monitor fires.
+# MAGIC    `volume_surge`, `population_shift`, `missing_values`, `upcoding`). Used to prove the monitor fires.
 # MAGIC
 # MAGIC The metric code is `src/fwa/drift.py`, the same code that runs in GitHub Actions on synthetic data.
 
@@ -21,8 +21,8 @@
 
 dbutils.widgets.text("gold_table", "workspace.default.gold_provider_features")
 dbutils.widgets.text("reference_version", "1")
-dbutils.widgets.text("current_source", "inject:upcoding")
-dbutils.widgets.text("model_uri", "models:/workspace.default.fwa_provider_ranker@champion")
+dbutils.widgets.text("current_source", "inject:billing_inflation")
+dbutils.widgets.text("model_uri", "models:/workspace.default.fwa_provider_ranker_m3@champion")
 dbutils.widgets.text("metrics_table", "workspace.default.fwa_drift_metrics")
 dbutils.widgets.text("runs_table", "workspace.default.fwa_drift_runs")
 dbutils.widgets.text("experiment", "")

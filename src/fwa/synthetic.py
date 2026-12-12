@@ -195,6 +195,8 @@ GOLD_INJECTIONS = {
     "volume_surge": "Multiply claim-count columns by 3.0 for 60% of providers",
     "population_shift": "Add 6 years to patient age columns for every provider",
     "missing_values": "Set 20% of reimbursement columns to null (pipeline bug, data quality)",
+    "upcoding": "For 50% of providers: 1.5x diagnosis codes per claim, +0.20 inpatient share, "
+                "1.5x reimbursement per claim",
 }
 
 
@@ -215,7 +217,9 @@ def inject_drift(gold: pd.DataFrame, scenario: str, seed: int = 7,
     rng = np.random.default_rng(seed)
     out = gold.copy()
     numeric = [c for c in out.columns if c != id_col and pd.api.types.is_numeric_dtype(out[c])]
-    reimb = [c for c in match_columns(numeric, ["reimb", "amt", "amount", "deductible"]) if not c.startswith("log_")]
+    # Money amounts only: shares (zero_reimbursed_share) and peer z-scores are not amounts, so scaling them is wrong.
+    reimb = [c for c in match_columns(numeric, ["reimb", "amt", "amount", "deductible"])
+             if not c.startswith(("log_", "peer_")) and "share" not in c.lower()]
     counts = [c for c in match_columns(numeric, ["n_claims", "claim_count", "num_claims", "n_inpatient", "n_outpatient",
                                                  "total_claims", "inpatient_claims", "outpatient_claims"])
               if not c.startswith("log_")]
@@ -243,6 +247,21 @@ def inject_drift(gold: pd.DataFrame, scenario: str, seed: int = 7,
             out[c] = out[c].astype(float)
             out.loc[mask, c] = np.nan
         changed = reimb
+    elif scenario == "upcoding":
+        # Same idea as the synthetic "upcoding" scenario: more codes per claim and a shift to
+        # inpatient care, which also raises the amount paid per claim. Peer z-scores are left as is.
+        mask = rng.random(len(out)) < 0.50
+        own = [c for c in numeric if not c.startswith(("log_", "peer_"))]
+        diag = [c for c in match_columns(own, ["diag"]) if "per_claim" in c.lower()]
+        inpatient = [c for c in own if c.lower() == "inpatient_share"]
+        per_claim_pay = [c for c in match_columns(own, ["reimb"]) if "per_claim" in c.lower()]
+        for c in diag + per_claim_pay:
+            out[c] = out[c].astype(float)
+            out.loc[mask, c] = out.loc[mask, c] * 1.5
+        for c in inpatient:
+            out[c] = out[c].astype(float)
+            out.loc[mask, c] = (out.loc[mask, c] + 0.20).clip(upper=1.0)
+        changed = diag + inpatient + per_claim_pay
 
     # Keep log columns consistent with their source columns.
     for c in list(out.columns):

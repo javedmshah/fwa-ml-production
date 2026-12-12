@@ -21,7 +21,7 @@ dbutils.widgets.text("gold_version", "")  # empty = latest
 dbutils.widgets.text("current_source", "")  # optional 'inject:<scenario>' to retrain on the drifted demo copy
 dbutils.widgets.text("labels_table", "workspace.default.gold_provider_labels")
 dbutils.widgets.text("split_table", "workspace.default.provider_split")
-dbutils.widgets.text("model_name", "workspace.default.fwa_provider_ranker")
+dbutils.widgets.text("model_name", "workspace.default.fwa_provider_ranker_m3")
 dbutils.widgets.text("serving_endpoint", "fwa-provider-ranker")
 dbutils.widgets.dropdown("deploy", "false", ["false", "true"])
 dbutils.widgets.text("audit_table", "workspace.default.fwa_model_promotions")
