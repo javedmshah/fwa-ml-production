@@ -21,7 +21,7 @@
 
 dbutils.widgets.text("gold_table", "workspace.default.gold_provider_features")
 dbutils.widgets.text("reference_version", "1")
-dbutils.widgets.text("current_source", "inject:billing_inflation")
+dbutils.widgets.text("current_source", "inject:upcoding")
 dbutils.widgets.text("model_uri", "models:/workspace.default.fwa_provider_ranker@champion")
 dbutils.widgets.text("metrics_table", "workspace.default.fwa_drift_metrics")
 dbutils.widgets.text("runs_table", "workspace.default.fwa_drift_runs")

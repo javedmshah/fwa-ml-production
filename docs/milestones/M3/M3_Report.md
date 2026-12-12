@@ -120,7 +120,7 @@ The plot explains *why* a drift matters: in `reimb_mean` the average risk rises 
 
 **Databricks.** The notebook writes `workspace.default.fwa_drift_metrics` (one row per feature per run) and `workspace.default.fwa_drift_runs` (one row per run), logs the summary and PDP to MLflow, and passes `retrain_recommended` to the next job task. `sql/m3_drift_monitoring.sql` has the dashboard queries and two SQL Alerts (feature drift, prediction drift). We use custom PSI code because native Data Profiling did not complete on Free Edition (T01 Test 15).
 
-[TODO Vipul: run the job once in Databricks with `current_source = inject:billing_inflation`, then add screenshots of the job run, the drift dashboard and the triggered alert here.]
+[TODO Vipul: run the job once in Databricks with `current_source = inject:upcoding` (the default; it reaches "alert", so both SQL Alerts fire and the retraining gate runs), then add screenshots of the job run, the drift dashboard and the triggered alerts here.]
 
 ---
 
