@@ -10,6 +10,7 @@
 # MAGIC 3. Score the **current champion on the same validation data**; apply the gate in `src/fwa/model.py`.
 # MAGIC 4. Pass: register a new UC model version, move `@champion`, keep `@previous_champion`, redeploy serving.
 # MAGIC    Fail: register nothing as champion; the old champion keeps serving. Every decision goes to a Delta audit table.
+# MAGIC    Demo runs on injected drift (`current_source = inject:...`) run the gate and log it, but never move `@champion`.
 # MAGIC 5. `action = rollback` moves `@champion` back to `@previous_champion` (one click restore).
 
 # COMMAND ----------
@@ -144,7 +145,9 @@ labels = labels.assign(_pid=labels[lid].astype(str).str.strip(),
 split = spark.table(dbutils.widgets.get("split_table")).toPandas()
 sid = pick(split, ["provider_id", "Provider", "provider"], "split provider id")
 scol = pick(split, ["split", "split_set", "set"], "split column")
-split = split.assign(_pid=split[sid].astype(str).str.strip(), _split=split[scol].astype(str))
+split = split.assign(_pid=split[sid].astype(str).str.strip(),
+                     _split=split[scol].astype(str).str.strip().str.lower()
+                     .replace({"val": "validation", "valid": "validation"}))
 
 champ_version = alias_version("champion")
 champ_uri = f"models:/{MODEL_NAME}@champion"
@@ -159,6 +162,7 @@ data = (gold.assign(_pid=gold[gid].astype(str).str.strip())
 parts = {s: data[data["_split"] == s] for s in ["train", "validation", "test"]}
 for s, d in parts.items():
     print(s, len(d), "positives", int(d["_y"].sum()))
+    assert len(d) > 0 and d["_y"].sum() > 0, f"split '{s}' is empty or has no positives; check {scol} values"
 Xtr, ytr = parts["train"][FEATURES].astype(float), parts["train"]["_y"].to_numpy()
 Xva, yva, idva = parts["validation"][FEATURES].astype(float), parts["validation"]["_y"].to_numpy(), parts["validation"]["_pid"]
 
@@ -185,6 +189,14 @@ print("champion", champ_version, json.dumps(champ_metrics, indent=1))
 print("candidate", cand_name, json.dumps(cand_results[cand_name], indent=1))
 print("GATE:", decision.promote, decision.reasons)
 
+# Safety: a model trained on injected (synthetic) drift must never replace the real champion.
+# The gate result is still logged to MLflow and the audit table, so the demo evidence is kept.
+DEMO_ONLY = injection is not None
+if DEMO_ONLY and decision.promote:
+    decision.reasons.append("demo run on injected drift: gate passed, but the model is not registered "
+                            "and @champion is not moved")
+    decision.promote = False
+
 try:
     git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
 except Exception:  # noqa: BLE001
@@ -192,7 +204,8 @@ except Exception:  # noqa: BLE001
 tags = {"gold_table": gold_table, "gold_version": gold_version, "injection": json.dumps(injection),
         "training_data_sha256": data_fingerprint(parts["train"][FEATURES]), "git_sha": git_sha,
         "drift_run_id": DRIFT_RUN, "trigger": "drift" if DRIFT_RUN != "manual" else "manual",
-        "gate_promote": str(decision.promote), "previous_champion": str(champ_version)}
+        "gate_promote": str(decision.promote), "demo_only": str(DEMO_ONLY),
+        "previous_champion": str(champ_version)}
 
 with mlflow.start_run(run_name=f"retrain_{cand_name}_{EVENT_ID}") as run:
     mlflow.set_tags(tags)

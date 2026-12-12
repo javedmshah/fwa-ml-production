@@ -64,7 +64,7 @@ drift_check (notebook) --> retrain_needed (condition: retrain_recommended == "tr
 | Max P@20 drop vs champion | 0.10 (two 0.05 steps of noise) |
 | Same feature list as champion | required (training-serving skew) |
 
-Pass: register a new UC version, move `@champion`, keep the old one as `@previous_champion`, tag the version with Gold version, data hash, Git SHA and drift run ID, and redeploy the serving endpoint **only if it serves another version** (M1 lesson: moving an alias does not redeploy). Fail: nothing changes and the champion keeps serving. Every decision is appended to `workspace.default.fwa_model_promotions`. `action = rollback` swaps `@champion` and `@previous_champion`.
+Pass: register a new UC version, move `@champion`, keep the old one as `@previous_champion`, tag the version with Gold version, data hash, Git SHA and drift run ID, and redeploy the serving endpoint **only if it serves another version** (M1 lesson: moving an alias does not redeploy). Fail: nothing changes and the champion keeps serving. A demo run on injected drift (`current_source = inject:...`) runs and logs the gate but never moves `@champion`, so synthetic data cannot replace the real model. Every decision is appended to `workspace.default.fwa_model_promotions`. `action = rollback` swaps `@champion` and `@previous_champion`.
 
 **Evidence (`evidence/retrain_gate_log.json`).**
 
