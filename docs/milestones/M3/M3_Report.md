@@ -4,7 +4,7 @@
 **Team:** Javed, Irfan, Vipul
 **Branch:** `M3-cicd-drift-monitoring`
 
-**Scope statement.** Scores rank healthcare providers for human review. They are not fraud findings and never trigger any action. All M3 evidence in `docs/milestones/M3/evidence/` was produced on **synthetic data** by `scripts/m3_pipeline.py`, which runs the same code as our Databricks notebooks. Synthetic data lets us create drift on purpose and check that the monitor catches it. Our real dataset is one historical snapshot, so no new data arrives by itself.
+**Scope statement.** Scores rank healthcare providers for human review. They are not fraud findings and never trigger any action. Most M3 evidence in `docs/milestones/M3/evidence/` was produced on **synthetic data** by `scripts/m3_pipeline.py`, which runs the same code as our Databricks notebooks. Synthetic data lets us create drift on purpose and check that the monitor catches it. Our real dataset is one historical snapshot, so no new data arrives by itself. We also ran the full Databricks job on the **real Gold table** with injected drift (section 3, "Databricks run on the real Gold table").
 
 **How to reproduce everything in this report (about 30 seconds, no credentials):**
 
@@ -120,7 +120,29 @@ The plot explains *why* a drift matters: in `reimb_mean` the average risk rises 
 
 **Databricks.** The notebook writes `workspace.default.fwa_drift_metrics` (one row per feature per run) and `workspace.default.fwa_drift_runs` (one row per run), logs the summary and PDP to MLflow, and passes `retrain_recommended` to the next job task. `sql/m3_drift_monitoring.sql` has the dashboard queries and two SQL Alerts (feature drift, prediction drift). We use custom PSI code because native Data Profiling did not complete on Free Edition (T01 Test 15).
 
-[TODO Vipul: run the job once in Databricks with `current_source = inject:billing_inflation` (the default; on the real Gold table it reaches "alert", both SQL Alerts fire and the retraining gate runs), then add screenshots of the job run, the drift dashboard and the triggered alerts here.]
+### Databricks run on the real Gold table
+
+**Setup.** Everything is deployed as one Databricks bundle (`databricks bundle deploy -t dev`): the monitor-and-retrain job, a one-time bootstrap job, the AI/BI dashboard (`dashboards/m3_drift_monitoring.lvdash.json`) and the two SQL Alerts (`resources/m3_monitoring.yml`). Job and alert schedules are paused to protect the Free Edition quota.
+
+**Champion used.** The M1 model `workspace.default.fwa_provider_ranker` is owned by another team member and was not readable from the account that runs M3. The bootstrap job (`notebooks/m3_bootstrap_champion.py`) therefore trains the **same M1 recipe** on Gold v1, the Kaggle Train labels and the frozen M1 provider split, and registers it as `workspace.default.fwa_provider_ranker_m3@champion`. Result: gradient boosting, 42 features, validation PR-AUC 0.730, P@20 0.95. The M1 model was not changed.
+
+**Run.** Reference = Gold v1. Current = Gold v1 with injected `billing_inflation` (half of the providers bill 2.5 times as much). Evidence: `evidence/databricks_real_gold_run.json`.
+
+| Step | Result |
+|---|---|
+| Drift check | **alert**: 1 feature in alert, 5 in warn, all money amounts (`outpatient_reimbursed_per_claim` PSI 0.62, mean +70%) |
+| Prediction drift | score PSI 0.03 (stable), but top-20 overlap with the reference list only 0.38 |
+| Retrain recommended | **yes**, because the review queue changed (top-20 overlap more than 0.20 below the baseline of 1.0) |
+| Retraining gate | candidate (logistic regression) validation PR-AUC 0.729, P@20 0.95 vs champion on the drifted data 0.680, 0.95: **PASS** |
+| Promotion | **not promoted on purpose**: a model trained on injected drift may never replace the real champion; the decision is logged in `fwa_model_promotions` |
+| SQL Alerts | both conditions are met (1 feature in alert; top-20 overlap below 0.8) |
+
+**What we learned from real data.**
+1. **Synthetic results do not transfer one to one.** On synthetic data `billing_inflation` only reached "warn", and `upcoding` was the strongest case. On the real Gold table `billing_inflation` is the case that changes the review queue, while an `upcoding` injection alerts only on features the model barely uses, so it does not trigger retraining. We rehearsed every scenario on the real Gold table before choosing the demo default.
+2. **Score PSI can stay low while the ranking changes a lot.** Scores are saturated near 0 and 1, so the distribution barely moves, but which providers sit in the top 20 changes. The top-K overlap check is what caught this.
+3. **Drift injection must respect column meaning.** The first version also scaled a share column (`zero_reimbursed_share`) and peer z-scores, which are not money amounts. We fixed the injection to scale money amounts only.
+
+[TODO Vipul: add screenshots of the job run, the "FWA M3 drift monitoring" dashboard, and the two SQL Alerts after pressing "Run" (both should show TRIGGERED).]
 
 ---
 
@@ -166,7 +188,7 @@ recommendation row (request_id, model_version, dataset_snapshot_id, scored_at_ut
 | training data | SHA-256 stored in `artifacts/registry/v2/metadata.json` |
 | code | Git SHA stored with the model and as the Docker image tag |
 
-In Databricks the same chain uses UC model version tags (`gold_version`, `training_data_sha256`, `git_sha`, `drift_run_id`), the `fwa_model_promotions` audit table, and the M1 row fields.
+In Databricks the same chain uses UC model version tags (`gold_version`, `training_data_sha256`, `git_sha`, `drift_run_id`), the `fwa_model_promotions` audit table, and the M1 row fields. A deployed bundle has no `.git` folder, so the jobs pass the commit in as a parameter (`${bundle.git.commit}`); this is the SHA of the commit that was deployed.
 
 [TODO Vipul: walk one real recommendation from the M1 app through these tables with screenshots.]
 
@@ -179,4 +201,4 @@ In Databricks the same chain uses UC model version tags (`gold_version`, `traini
 | Drift module, synthetic data, drift notebook, dashboard SQL, provenance section | Vipul | Done in branch; Databricks screenshots pending |
 | CI/CD workflows, Docker scorer, retraining gate and rollback | Vipul (with Irfan review) | Done in branch |
 | A/B analysis and experimentation write-up | Javed (review) | Machinery and simulated run done |
-| Databricks job run and screenshots | Vipul | Pending |
+| Databricks job run on real Gold, dashboard and SQL Alerts | Vipul | Done; screenshots pending |

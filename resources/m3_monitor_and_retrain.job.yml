@@ -35,3 +35,4 @@ resources:
               action: retrain
               current_source: "{{job.parameters.current_source}}"
               deploy: "false"
+              git_sha: "${bundle.git.commit}"

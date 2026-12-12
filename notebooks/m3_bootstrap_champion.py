@@ -23,6 +23,7 @@ dbutils.widgets.text("split_table", "workspace.default.provider_split")
 dbutils.widgets.text("model_name", "workspace.default.fwa_provider_ranker_m3")
 dbutils.widgets.dropdown("force", "false", ["false", "true"])
 dbutils.widgets.text("experiment", "")
+dbutils.widgets.text("git_sha", "")  # the bundle job passes ${bundle.git.commit}
 
 GOLD = dbutils.widgets.get("gold_table")
 GOLD_VERSION = int(dbutils.widgets.get("gold_version"))
@@ -119,10 +120,12 @@ for n, r in results.items():
     print(f"{n:24} val PR-AUC {r['pr_auc']:.3f}  P@20 {r['precision_at_20']:.2f}")
 print(f"chosen: {name}; test PR-AUC {test_metrics['pr_auc']:.3f}  P@20 {test_metrics['precision_at_20']:.2f}")
 
-try:
-    git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-except Exception:  # noqa: BLE001
-    git_sha = "unknown"
+git_sha = dbutils.widgets.get("git_sha").strip()
+if not git_sha:  # run by hand from a Git folder
+    try:
+        git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    except Exception:  # noqa: BLE001
+        git_sha = "unknown"
 tags = {"gold_table": GOLD, "gold_version": str(GOLD_VERSION),
         "training_data_sha256": data_fingerprint(parts["train"][FEATURES]), "git_sha": git_sha,
         "trigger": "m3_bootstrap", "recipe": "same as M1 (src/fwa/model.py)",

@@ -9,3 +9,5 @@ resources:
         - task_key: bootstrap_champion
           notebook_task:
             notebook_path: ../notebooks/m3_bootstrap_champion.py
+            base_parameters:
+              git_sha: "${bundle.git.commit}"

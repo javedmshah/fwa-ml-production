@@ -1,0 +1,1032 @@
+{
+  "datasets": [
+    {
+      "name": "latest",
+      "displayName": "Latest drift run",
+      "queryLines": [
+        "SELECT overall_status, CAST(n_alert AS INT) AS n_alert, CAST(n_warn AS INT) AS n_warn,\n",
+        "       ROUND(CAST(score_psi AS DOUBLE), 3) AS score_psi, ROUND(CAST(top20_jaccard AS DOUBLE), 2) AS top20_jaccard,\n",
+        "       retrain_recommended, scenario, run_at_utc\n",
+        "FROM workspace.default.fwa_drift_runs ORDER BY run_at_utc DESC LIMIT 1\n"
+      ]
+    },
+    {
+      "name": "runs",
+      "displayName": "Drift runs",
+      "queryLines": [
+        "SELECT run_at_utc, scenario, model_version, overall_status,\n",
+        "       CAST(n_alert AS INT) AS n_alert, CAST(n_warn AS INT) AS n_warn,\n",
+        "       ROUND(CAST(max_psi AS DOUBLE), 3) AS max_psi, ROUND(CAST(score_psi AS DOUBLE), 3) AS score_psi,\n",
+        "       ROUND(CAST(top20_jaccard AS DOUBLE), 2) AS top20_jaccard, retrain_recommended\n",
+        "FROM workspace.default.fwa_drift_runs ORDER BY run_at_utc DESC\n"
+      ]
+    },
+    {
+      "name": "features",
+      "displayName": "Feature drift, latest run",
+      "queryLines": [
+        "SELECT feature, ROUND(CAST(psi AS DOUBLE), 3) AS psi, status,\n",
+        "       ROUND(CAST(mean_change_pct AS DOUBLE), 1) AS mean_change_pct\n",
+        "FROM workspace.default.fwa_drift_metrics WHERE run_id = (SELECT run_id FROM workspace.default.fwa_drift_runs ORDER BY run_at_utc DESC LIMIT 1)\n",
+        "ORDER BY psi DESC LIMIT 15\n"
+      ]
+    },
+    {
+      "name": "promotions",
+      "displayName": "Model promotions and rollbacks",
+      "queryLines": [
+        "SELECT at_utc, action, promote, from_version, to_version,\n",
+        "       candidate_algorithm, reasons, deploy\n",
+        "FROM workspace.default.fwa_model_promotions ORDER BY at_utc DESC\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "drift",
+      "displayName": "Drift monitoring",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## FWA M3: drift monitoring\n",
+                "Scores rank providers for human review only. PSI below 0.10 is stable, 0.10 to 0.25 warn, above 0.25 alert. Retraining is recommended only when a feature the model relies on drifts, the score distribution drifts, or the top-20 list changes a lot.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "c_alert",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest",
+                  "fields": [
+                    {
+                      "name": "n_alert",
+                      "expression": "`n_alert`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "n_alert",
+                  "displayName": "Features in alert"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Features in alert"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "c_warn",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest",
+                  "fields": [
+                    {
+                      "name": "n_warn",
+                      "expression": "`n_warn`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "n_warn",
+                  "displayName": "Features in warn"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Features in warn"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "c_jac",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest",
+                  "fields": [
+                    {
+                      "name": "top20_jaccard",
+                      "expression": "`top20_jaccard`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "top20_jaccard",
+                  "displayName": "Top-20 overlap (1.0 = unchanged)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top-20 overlap (1.0 = unchanged)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "psi_by_feature",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "features",
+                  "fields": [
+                    {
+                      "name": "feature",
+                      "expression": "`feature`"
+                    },
+                    {
+                      "name": "psi",
+                      "expression": "`psi`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "psi",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "PSI (0.10 warn, 0.25 alert)"
+                },
+                "y": {
+                  "fieldName": "feature",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Feature"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Most drifted features, latest run"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "t_features",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "features",
+                  "fields": [
+                    {
+                      "name": "feature",
+                      "expression": "`feature`"
+                    },
+                    {
+                      "name": "psi",
+                      "expression": "`psi`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "mean_change_pct",
+                      "expression": "`mean_change_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "feature",
+                    "displayName": "feature",
+                    "title": "feature",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100000,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "psi",
+                    "displayName": "psi",
+                    "title": "psi",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100001,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "status",
+                    "displayName": "status",
+                    "title": "status",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100002,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "mean_change_pct",
+                    "displayName": "mean_change_pct",
+                    "title": "mean_change_pct",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100003,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  }
+                ]
+              },
+              "invisibleColumns": [],
+              "allowHTMLByDefault": false,
+              "itemsPerPage": 25,
+              "paginationSize": "default",
+              "condensed": true,
+              "withRowNumber": false,
+              "frame": {
+                "showTitle": true,
+                "title": "Feature drift detail"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "t_runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "runs",
+                  "fields": [
+                    {
+                      "name": "run_at_utc",
+                      "expression": "`run_at_utc`"
+                    },
+                    {
+                      "name": "scenario",
+                      "expression": "`scenario`"
+                    },
+                    {
+                      "name": "model_version",
+                      "expression": "`model_version`"
+                    },
+                    {
+                      "name": "overall_status",
+                      "expression": "`overall_status`"
+                    },
+                    {
+                      "name": "n_alert",
+                      "expression": "`n_alert`"
+                    },
+                    {
+                      "name": "n_warn",
+                      "expression": "`n_warn`"
+                    },
+                    {
+                      "name": "max_psi",
+                      "expression": "`max_psi`"
+                    },
+                    {
+                      "name": "score_psi",
+                      "expression": "`score_psi`"
+                    },
+                    {
+                      "name": "top20_jaccard",
+                      "expression": "`top20_jaccard`"
+                    },
+                    {
+                      "name": "retrain_recommended",
+                      "expression": "`retrain_recommended`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "run_at_utc",
+                    "displayName": "run_at_utc",
+                    "title": "run_at_utc",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100000,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "scenario",
+                    "displayName": "scenario",
+                    "title": "scenario",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100001,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "model_version",
+                    "displayName": "model_version",
+                    "title": "model_version",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100002,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "overall_status",
+                    "displayName": "overall_status",
+                    "title": "overall_status",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100003,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "n_alert",
+                    "displayName": "n_alert",
+                    "title": "n_alert",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100004,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "n_warn",
+                    "displayName": "n_warn",
+                    "title": "n_warn",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100005,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "max_psi",
+                    "displayName": "max_psi",
+                    "title": "max_psi",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100006,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "score_psi",
+                    "displayName": "score_psi",
+                    "title": "score_psi",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100007,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "top20_jaccard",
+                    "displayName": "top20_jaccard",
+                    "title": "top20_jaccard",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100008,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "retrain_recommended",
+                    "displayName": "retrain_recommended",
+                    "title": "retrain_recommended",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100009,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  }
+                ]
+              },
+              "invisibleColumns": [],
+              "allowHTMLByDefault": false,
+              "itemsPerPage": 25,
+              "paginationSize": "default",
+              "condensed": true,
+              "withRowNumber": false,
+              "frame": {
+                "showTitle": true,
+                "title": "Drift runs"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "t_promotions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "promotions",
+                  "fields": [
+                    {
+                      "name": "at_utc",
+                      "expression": "`at_utc`"
+                    },
+                    {
+                      "name": "action",
+                      "expression": "`action`"
+                    },
+                    {
+                      "name": "promote",
+                      "expression": "`promote`"
+                    },
+                    {
+                      "name": "from_version",
+                      "expression": "`from_version`"
+                    },
+                    {
+                      "name": "to_version",
+                      "expression": "`to_version`"
+                    },
+                    {
+                      "name": "candidate_algorithm",
+                      "expression": "`candidate_algorithm`"
+                    },
+                    {
+                      "name": "reasons",
+                      "expression": "`reasons`"
+                    },
+                    {
+                      "name": "deploy",
+                      "expression": "`deploy`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "at_utc",
+                    "displayName": "at_utc",
+                    "title": "at_utc",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100000,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "action",
+                    "displayName": "action",
+                    "title": "action",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100001,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "promote",
+                    "displayName": "promote",
+                    "title": "promote",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100002,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "from_version",
+                    "displayName": "from_version",
+                    "title": "from_version",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100003,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "to_version",
+                    "displayName": "to_version",
+                    "title": "to_version",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100004,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "candidate_algorithm",
+                    "displayName": "candidate_algorithm",
+                    "title": "candidate_algorithm",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100005,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "reasons",
+                    "displayName": "reasons",
+                    "title": "reasons",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100006,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  },
+                  {
+                    "fieldName": "deploy",
+                    "displayName": "deploy",
+                    "title": "deploy",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 100007,
+                    "alignContent": "left",
+                    "allowSearch": false,
+                    "booleanValues": [
+                      "false",
+                      "true"
+                    ],
+                    "imageUrlTemplate": "{{ @ }}",
+                    "imageTitleTemplate": "{{ @ }}",
+                    "imageWidth": "",
+                    "imageHeight": "",
+                    "linkUrlTemplate": "{{ @ }}",
+                    "linkTextTemplate": "{{ @ }}",
+                    "linkTitleTemplate": "{{ @ }}",
+                    "linkOpenInNewTab": true,
+                    "preserveWhitespace": false,
+                    "highlightLinks": false,
+                    "useMonospaceFont": false
+                  }
+                ]
+              },
+              "invisibleColumns": [],
+              "allowHTMLByDefault": false,
+              "itemsPerPage": 25,
+              "paginationSize": "default",
+              "condensed": true,
+              "withRowNumber": false,
+              "frame": {
+                "showTitle": true,
+                "title": "Retraining gate decisions (promotions and rollbacks)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    }
+  }
+}

@@ -26,6 +26,7 @@ dbutils.widgets.text("serving_endpoint", "fwa-provider-ranker")
 dbutils.widgets.dropdown("deploy", "false", ["false", "true"])
 dbutils.widgets.text("audit_table", "workspace.default.fwa_model_promotions")
 dbutils.widgets.text("experiment", "")
+dbutils.widgets.text("git_sha", "")  # the bundle job passes ${bundle.git.commit}
 
 ACTION = dbutils.widgets.get("action")
 MODEL_NAME = dbutils.widgets.get("model_name")
@@ -197,10 +198,12 @@ if DEMO_ONLY and decision.promote:
                             "and @champion is not moved")
     decision.promote = False
 
-try:
-    git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-except Exception:  # noqa: BLE001
-    git_sha = "unknown"
+git_sha = dbutils.widgets.get("git_sha").strip()
+if not git_sha:  # run by hand from a Git folder
+    try:
+        git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    except Exception:  # noqa: BLE001
+        git_sha = "unknown"
 tags = {"gold_table": gold_table, "gold_version": gold_version, "injection": json.dumps(injection),
         "training_data_sha256": data_fingerprint(parts["train"][FEATURES]), "git_sha": git_sha,
         "drift_run_id": DRIFT_RUN, "trigger": "drift" if DRIFT_RUN != "manual" else "manual",
