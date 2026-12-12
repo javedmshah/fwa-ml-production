@@ -1,0 +1,18 @@
+{
+  "baseline": {
+    "AP": 0.7799940780063324,
+    "AUC": 0.8830227743271222
+  },
+  "n_features": 42,
+  "n_train": 154,
+  "n_valid": 67,
+  "shap": true,
+  "top_features": [
+    "total_reimbursed",
+    "n_inpatient_claims",
+    "claims_per_beneficiary",
+    "peer_rz_reimbursed_per_beneficiary",
+    "avg_chronic_conditions",
+    "n_distinct_drg_codes"
+  ]
+}

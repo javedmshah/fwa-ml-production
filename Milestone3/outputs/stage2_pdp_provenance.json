@@ -1,0 +1,29 @@
+{
+  "generated_utc": "2026-12-12T03:43:43+00:00",
+  "script": "make_pdp_evidence.py",
+  "git_commit": "b8fb7c1d30ab4eae908fd390cadef198affbf23b",
+  "git_branch": "milestone3",
+  "git_dirty": true,
+  "python": "3.11.16",
+  "sklearn": "1.9.1",
+  "numpy": "2.4.6",
+  "pandas": "3.1.2",
+  "seed": 42,
+  "model": "HistGradientBoostingClassifier(random_state=42)",
+  "pdp_method": "brute, predict_proba, grid_resolution=60, computed on the validation split; sklearn clips the grid to the 5th-95th percentile of each feature",
+  "n_features_used": 42,
+  "n_rows_after_join": 221,
+  "n_train": 154,
+  "n_valid": 67,
+  "train_base_rate": 0.3182,
+  "valid_average_precision": 0.78,
+  "top6_features": [
+    "total_reimbursed",
+    "n_inpatient_claims",
+    "claims_per_beneficiary",
+    "peer_rz_reimbursed_per_beneficiary",
+    "avg_chronic_conditions",
+    "n_distinct_drg_codes"
+  ],
+  "data_caveat": "gold_provider_features.csv and gold_provider_labels.csv each hold 1000 providers but share only 221 provider_ids. The inner join keeps those 221, and that overlap is enriched for fraud: 31.7 percent positive inside the overlap against 4.6 percent outside it. Every number here is conditioned on that biased 221-provider subset, not on the full 5410-provider population."
+}
